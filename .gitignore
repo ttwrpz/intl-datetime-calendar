@@ -7,8 +7,8 @@
 /.phpcs-cache
 /coverage/
 
-# An IDE file watcher was observed minifying every .js in place, which
-# overwrote the real build output. Only js/*.min.js from build.mjs ships.
+# IDE file watchers can minify every .js in place. Only js/*.min.js from
+# build.mjs ships.
 *.min.min.js
 /build.min.js
 /js/src/*.min.js

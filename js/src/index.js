@@ -1,9 +1,8 @@
 /**
  * Front-end runtime.
  *
- * Sent only when the server could not convert dates itself, which means the
- * host is missing the intl PHP extension. On a host that has it, the plugin
- * adds no JavaScript to the page at all.
+ * Sent only when the server does not convert dates itself: ext-intl is missing,
+ * or server rendering is turned off.
  */
 
 import {render, canRender} from './format.js';
@@ -38,8 +37,7 @@ function elementSettings(element, site) {
 /**
  * Describe a moment as elapsed time, in the reader's language.
  *
- * Used for the date block's relative option. Earlier versions skipped these
- * elements, leaving an English "3 days ago" among translated dates.
+ * Used for the date block's relative option.
  */
 function relativeTime(date, locale) {
     if (typeof Intl === 'undefined' || typeof Intl.RelativeTimeFormat !== 'function') {
@@ -76,7 +74,6 @@ function relativeTime(date, locale) {
 
 /** Convert one date element. */
 function convert(element, site) {
-    // The server already wrote this one correctly.
     if (element.getAttribute('data-intl-rendered') === 'server') {
         element.setAttribute(PROCESSED, '');
         return;

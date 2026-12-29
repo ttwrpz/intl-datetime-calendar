@@ -21,16 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Replaces formatted dates through the display filters.
  *
- * These hooks are the ones that carry intent. get_the_date() means a date
- * meant to be read, so converting it is safe. wp_date() means any date at
- * all, and 2.0.2 hooked that instead: a plugin calling wp_date( 'Y-m-d' ) to
- * build a database key received 2569-08-29, stored Buddhist Era rows, and a
- * retention job comparing against a 2569 cutoff deleted its entire history.
+ * Never hook wp_date() or date_i18n(). Plugins use them to build database keys
+ * and retention cutoffs, so converting there corrupts or deletes stored data.
  *
- * Filtering by format cannot rescue that approach. A site is free to set its
- * date format to Y-m-d, so the same string is both its display format and the
- * shape every storage key uses, and no allow list can tell the two apart. The
- * calling function is the only reliable signal, so that is what is hooked.
+ * Filtering those by format is not enough: a site may set its date format to
+ * Y-m-d, which is also the shape of a storage key. Only the calling function
+ * says a date is meant to be read.
  */
 final class DateFilter {
 

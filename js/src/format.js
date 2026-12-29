@@ -34,7 +34,6 @@ export function tokenize(format) {
     for (let i = 0; i < format.length; i++) {
         const char = format.charAt(i);
 
-        // A backslash escapes the next character into literal text.
         if (char === '\\') {
             if (i + 1 < format.length) {
                 pushLiteral(format.charAt(++i));

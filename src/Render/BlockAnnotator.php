@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Annotates rendered `<time>` elements so the browser can convert them.
  *
- * Runs only where ext-intl is missing. Uses WP_HTML_Tag_Processor, which
+ * Runs only where the server does not render dates. Uses WP_HTML_Tag_Processor, which
  * edits attributes in place rather than parsing and reserializing, so
  * surrounding HTML is returned exactly as it came in.
  *
@@ -63,7 +63,6 @@ final class BlockAnnotator {
 			return $block_content;
 		}
 
-		// The server already produced the right text, so nothing to hand over.
 		if ( DateFormatter::can_render_server() ) {
 			return $block_content;
 		}
@@ -77,7 +76,6 @@ final class BlockAnnotator {
 			return $block_content;
 		}
 
-		// Cheap reject before paying for the parser.
 		if ( false === stripos( $block_content, '<time' ) ) {
 			return $block_content;
 		}
@@ -86,8 +84,19 @@ final class BlockAnnotator {
 		$processor = new WP_HTML_Tag_Processor( $block_content );
 
 		while ( $processor->next_tag( array( 'tag_name' => 'TIME' ) ) ) {
-			// Already annotated by the inner block that produced it.
 			if ( null !== $processor->get_attribute( 'data-intl-format' ) ) {
+				continue;
+			}
+
+			if ( null !== $processor->get_attribute( 'data-intl-excluded' ) ) {
+				continue;
+			}
+
+			/** This filter is documented in src/Render/DateFilter.php */
+			if ( ! apply_filters( 'intl_datetime_calendar_should_convert', true, $format ) ) {
+				// An enclosing Query block sees this element again, after the
+				// loop has moved on from the excluded post.
+				$processor->set_attribute( 'data-intl-excluded', '1' );
 				continue;
 			}
 

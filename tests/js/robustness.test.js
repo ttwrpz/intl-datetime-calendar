@@ -64,9 +64,8 @@ test('adjacent identical fields stay separate fields', () => {
     const date = new Date('2025-05-04T13:05:07Z');
     const settings = {locale: 'en-US', calendar: 'gregory', timeZone: 'UTC'};
 
-    // ICU treats a run of one pattern letter as a single wider field, so the
-    // server had to be taught to keep these apart. The browser resolves each
-    // token on its own and must agree.
+    // ICU treats a run of one pattern letter as a single wider field. The
+    // server works around that, and the browser must agree with it.
     assert.equal(render(date, 'mm', settings), '0505');
     assert.equal(render(date, 'YY', settings), '20252025');
     assert.equal(render(date, 'FF', settings), 'MayMay');
@@ -86,8 +85,7 @@ test('numbering systems with non-sequential digits are written correctly', () =>
     const date = new Date('2025-05-04T13:05:07Z');
 
     // Han decimal is the one system whose ten digits are not ten consecutive
-    // code points: its zero is U+3007 while its one is U+4E00. Deriving the
-    // digits by adding to the value of zero produced 〇》/〇「/二〇二五.
+    // code points: its zero is U+3007 while its one is U+4E00.
     assert.equal(
         render(date, 'd/m/Y', {locale: 'en-US', calendar: 'gregory', numberingSystem: 'hanidec', timeZone: 'UTC'}),
         '〇四/〇五/二〇二五'

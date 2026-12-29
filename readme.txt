@@ -84,11 +84,11 @@ Yes. On a multilingual site each language can have its own calendar, so a Thai r
 
 = Another plugin reads dates from my pages and now gets confused. What do I do? =
 
-Only dates on their way to a page are converted. Scheduled jobs, REST and AJAX requests, feeds and the admin are left alone, so anything another plugin stores or compares stays Gregorian. If you still need to exclude something, use the `intl_datetime_calendar_should_convert` filter, or turn off server rendering on the settings page.
+Only dates on their way to a page are converted. Scheduled jobs, REST and AJAX requests, feeds and the admin are left alone, so anything another plugin stores or compares stays Gregorian. The `[intl_datetime]` shortcode and `intl_datetime_calendar_format_date()` are the exception: they convert wherever they are used, because calling them asks for a converted date. If you still need to exclude something, use the `intl_datetime_calendar_should_convert` filter, or turn off server rendering on the settings page.
 
 = Can this break another plugin's data? =
 
-No. Only dates on their way to a page are converted. A plugin that stores a date, compares one, or formats one during a scheduled job gets the ordinary Gregorian value. If you write a plugin, prefer `current_datetime()` or `get_post_datetime()` for anything you intend to store, since those are not display functions in the first place.
+No. Only dates on their way to a page are converted. A plugin that stores a date, compares one, or formats one during a scheduled job gets the ordinary Gregorian value. Do not store the output of the `[intl_datetime]` shortcode or `intl_datetime_calendar_format_date()`, which always convert. If you write a plugin, prefer `current_datetime()` or `get_post_datetime()` for anything you intend to store, since those are not display functions in the first place.
 
 = What is the intl extension and do I need it? =
 

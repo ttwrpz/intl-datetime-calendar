@@ -8,6 +8,11 @@
  * @package Intl_DateTime_Calendar
  */
 
+// A checkout inside a web root must not run this for visitors.
+if ( 'cli' !== PHP_SAPI ) {
+	exit;
+}
+
 define( 'ABSPATH', dirname( __DIR__, 2 ) . '/' );
 
 // WordPress always runs PHP itself in UTC and tracks the site zone separately.

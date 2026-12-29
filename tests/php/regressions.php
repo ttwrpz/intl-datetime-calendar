@@ -1,9 +1,6 @@
 <?php
 /**
- * Regression tests for the defects fixed in 2.0.0.
- *
- * Each case shipped in 1.0.3, so the names describe the old behaviour.
- * Exits non-zero on failure.
+ * Regression tests for released defects. Exits non-zero on failure.
  *
  * @package Intl_DateTime_Calendar
  */
@@ -60,8 +57,7 @@ function check_contains( $name, $needle, $haystack ) {
 
 echo "Timezone handling (site is Asia/Bangkok, PHP runs in UTC)\n";
 
-// 1.0.3 read the site wall clock as if it were UTC, publishing an instant
-// seven hours away from the one the author wrote and labelling it +00:00.
+// The author's wall clock is in the site's timezone, not UTC.
 $markup = Shortcode::render( array( 'date' => '2025-05-04 12:30:45', 'type' => 'datetime' ) );
 check_contains( 'datetime attribute carries the site offset', 'datetime="2025-05-04T12:30:45+07:00"', $markup );
 check( 'attribute is not stamped UTC', false, str_contains( $markup, '+00:00' ) );
@@ -69,15 +65,26 @@ check( 'attribute is not stamped UTC', false, str_contains( $markup, '+00:00' ) 
 $expected_timestamp = ( new DateTimeImmutable( '2025-05-04 12:30:45', new DateTimeZone( 'Asia/Bangkok' ) ) )->getTimestamp();
 check_contains( 'timestamp is the real instant', 'data-intl-timestamp="' . $expected_timestamp . '"', $markup );
 
+echo "\nDates beyond the 32-bit timestamp range\n";
+
+// getTimestamp() throws on 32-bit PHP outside 1901 to 2038. Overriding it
+// reproduces that on any build.
+$beyond_32_bit = new class( '2040-01-01', new DateTimeZone( 'Asia/Bangkok' ) ) extends DateTimeImmutable {
+	public function getTimestamp(): int {
+		throw new ValueError( 'Epoch doesn\'t fit in a PHP integer' );
+	}
+};
+check_contains( 'a date after 2038 keeps its real instant', 'data-intl-timestamp="2208963600"', Shortcode::element( $beyond_32_bit, 'Y-m-d' ) );
+check_contains( 'calendar fields after 2038 still render', '>52 2039 31 0<', Shortcode::element( $beyond_32_bit, 'W o t z' ) );
+
 echo "\nStrict date validation\n";
 
-// 1.0.3 let PHP roll impossible dates forward, so 31 February became 3 March.
+// PHP rolls impossible dates forward: 31 February becomes 3 March.
 check( 'impossible date is refused, not rolled forward', '2025-02-31', Shortcode::render( array( 'date' => '2025-02-31' ) ) );
 check( 'garbage is refused', '99-99-99', Shortcode::render( array( 'date' => '99-99-99' ) ) );
 check( 'whitespace is refused rather than meaning now', 'x  x', Shortcode::render( array( 'date' => 'x  x' ) ) );
 check_contains( 'a valid date still renders', '<time', Shortcode::render( array( 'date' => '2025-05-04' ) ) );
 
-// 1.0.3 tested the timestamp for truthiness, so the epoch counted as invalid.
 check_contains( 'the Unix epoch is a valid date', '<time', Shortcode::render( array( 'date' => '1970-01-01 00:00:00' ) ) );
 
 echo "\nEscaping\n";
@@ -96,21 +103,17 @@ if ( CalendarRenderer::is_available() ) {
 
 	$thai = Shortcode::render( array( 'date' => '2025-05-04', 'format' => 'd/m/Y' ) );
 
-	// 1.0.3 rendered this as "04/05/พ.ศ. 2568", leaking the era into a
-	// numeric format, and never localized the digits at all.
+	// ICU writes a Buddhist year requested alone as "พ.ศ. 2568".
 	check_contains( 'Buddhist date uses Thai digits without an era prefix', '>๐๔/๐๕/๒๕๖๘<', $thai );
 	check( 'era marker does not leak into a numeric format', false, str_contains( $thai, 'พ.ศ.' ) );
 
-	// The machine-readable attribute must stay Gregorian and unambiguous.
 	check_contains( 'datetime attribute stays Gregorian', 'datetime="2025-05-04T00:00:00+07:00"', $thai );
 
 	$zone = new DateTimeZone( 'Asia/Bangkok' );
 
 	echo "\nStored dates are never rewritten\n";
 
-	// 2.0.2 hooked wp_date, so a plugin calling wp_date('Y-m-d') for a
-	// database key received 2569-08-29 and a retention job comparing against a
-	// 2569 cutoff deleted every Gregorian row it had.
+	// Plugins build database keys and retention cutoffs with wp_date().
 	check(
 		'the wp_date filter is not registered at all',
 		false,
@@ -119,8 +122,7 @@ if ( CalendarRenderer::is_available() ) {
 
 	$post = new WP_Post();
 
-	// Filtering by format cannot save it: a site may set its date format to
-	// Y-m-d, so the display format and the storage shape are the same string.
+	// Y-m-d is also the shape of a storage key, so format alone decides nothing.
 	intl_test_set_option( 'date_format', 'Y-m-d' );
 	check(
 		'a display filter still converts when the site format is Y-m-d',
@@ -182,15 +184,14 @@ if ( CalendarRenderer::is_available() ) {
 
 	echo "\nLocales ICU has no data for\n";
 
-	// WordPress translates more languages than ICU carries. Asking ICU for one
-	// of those left an unconstructed formatter that raised on first use, taking
-	// the whole front end down with a white screen.
+	// WordPress translates more languages than ICU carries. For those ICU
+	// returns an unconstructed formatter that raises on first use.
 	foreach ( array( 'azb', 'skr', 'haz', 'kmr' ) as $unsupported ) {
 		$renderer = new CalendarRenderer( $unsupported, 'islamic-umalqura', 'arab', $zone );
 		$failed   = false;
 
 		try {
-			// Repeated, because the first failure used to be cached and reused.
+			// Repeated, because formatters are cached between calls.
 			for ( $attempt = 0; $attempt < 3; $attempt++ ) {
 				$rendered = $renderer->render( new DateTimeImmutable( '2026-08-23', $zone ), 'Y-m-d' );
 			}
@@ -202,7 +203,6 @@ if ( CalendarRenderer::is_available() ) {
 		check( $unsupported . ' defers to WordPress', '', $rendered );
 	}
 
-	// The date must survive the filter untouched rather than vanishing.
 	intl_test_set_option( 'locale', 'azb' );
 	\Intl_DateTime_Calendar\Settings\Options::flush();
 	check(
@@ -213,18 +213,15 @@ if ( CalendarRenderer::is_available() ) {
 	intl_test_set_option( 'locale', 'th_TH' );
 	\Intl_DateTime_Calendar\Settings\Options::flush();
 
-	// An empty locale once composed into "-u-ca-islamic", which is not a locale.
 	$empty = new CalendarRenderer( '', 'islamic-umalqura', 'arab', $zone );
 	check( 'an empty locale still renders', true, '' !== $empty->render( new DateTimeImmutable( '2026-08-23', $zone ), 'Y-m-d' ) );
 
-	// A region ICU lacks should fall back to the language, not give up.
 	$region = new CalendarRenderer( 'ar_XX', 'gregory', '', $zone );
 	check( 'an unknown region falls back to the language', true, '' !== $region->render( new DateTimeImmutable( '2026-08-23', $zone ), 'j F Y' ) );
 
 	echo "\nThe settings preview describes the front end\n";
 
-	// determine_locale() answers with the editor's own language inside
-	// wp-admin, so the preview used to show months a visitor never sees.
+	// determine_locale() answers with the editor's own language inside wp-admin.
 	intl_test_set_option( 'locale', 'th_TH' );
 	intl_test_set_option( 'user_locale', 'en_US' );
 	\Intl_DateTime_Calendar\Settings\Options::flush();

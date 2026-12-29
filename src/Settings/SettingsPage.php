@@ -57,22 +57,21 @@ final class SettingsPage {
 			Options::OPTION_NAME,
 			array(
 				'type'              => 'object',
-				'sanitize_callback' => array( Options::class, 'validate' ),
+				'sanitize_callback' => array( Options::class, 'sanitize' ),
 				'default'           => Options::defaults(),
 				'show_in_rest'      => array(
 					'schema' => array(
 						'type'       => 'object',
 						'properties' => array(
-							'calendar_type'     => array(
+							'calendar_type'    => array(
 								'type' => 'string',
 								'enum' => Options::CALENDARS,
 							),
-							'numbering_system'  => array(
+							'numbering_system' => array(
 								'type'    => 'string',
 								'pattern' => '^([a-z0-9]{3,8})?$',
 							),
-							'server_render'     => array( 'type' => 'boolean' ),
-							'apply_to_comments' => array( 'type' => 'boolean' ),
+							'server_render'    => array( 'type' => 'boolean' ),
 						),
 					),
 				),
@@ -355,8 +354,8 @@ final class SettingsPage {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Server rendering', 'intl-datetime-calendar' ); ?></th>
 						<td>
-							<?php // An unchecked box is not submitted, so pair it with a zero. ?>
-							<input type="hidden" name="<?php echo esc_attr( Options::OPTION_NAME ); ?>[server_render]" value="0" />
+							<?php // Browsers do not submit an unchecked or disabled box. Without intl the box is disabled, so this carries the stored value. ?>
+							<input type="hidden" name="<?php echo esc_attr( Options::OPTION_NAME ); ?>[server_render]" value="<?php echo CalendarRenderer::is_available() || ! $settings['server_render'] ? '0' : '1'; ?>" />
 							<label>
 								<input type="checkbox"
 									name="<?php echo esc_attr( Options::OPTION_NAME ); ?>[server_render]"

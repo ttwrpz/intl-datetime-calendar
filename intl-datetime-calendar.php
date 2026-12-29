@@ -57,8 +57,8 @@ spl_autoload_register(
 /**
  * Format a date for display in the configured calendar.
  *
- * For themes and other plugins. Documented in the FAQ since 1.0.2 but only
- * implemented in 2.0.0, so guard calls with function_exists().
+ * For themes and other plugins, which should guard calls with
+ * function_exists().
  *
  * @param string|int|DateTimeInterface $date   Date to format. Defaults to now.
  * @param string                       $format PHP date format. Defaults to the site format.
