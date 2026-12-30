@@ -60,6 +60,10 @@ $composites = array(
 	'N w z W t L o',
 	'jS \o\f F Y',
 	"l 'the' jS",
+	"M'y",
+	"M''y",
+	"'y",
+	"y'",
 );
 
 $failures = 0;

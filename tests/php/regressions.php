@@ -168,9 +168,66 @@ if ( CalendarRenderer::is_available() ) {
 		\Intl_DateTime_Calendar\Render\DateFilter::filter_post_date( '1787972400', 'U', $post )
 	);
 
+	foreach ( array( DATE_W3C, DATE_RFC2822, 'Y-m-d\TH:i:s' ) as $machine_format ) {
+		check(
+			$machine_format . ' is left alone',
+			'machine value',
+			\Intl_DateTime_Calendar\Render\DateFilter::filter_post_date( 'machine value', $machine_format, $post )
+		);
+	}
+
+	check(
+		'a comment time asked for in GMT is left alone',
+		'03:00',
+		\Intl_DateTime_Calendar\Render\DateFilter::filter_comment_time( '03:00', 'H:i', true, true, $comment )
+	);
+
+	// ICU refuses invalid UTF-8 and keeps the pattern of the previous date.
+	check(
+		'a format ICU rejects keeps WordPress own date',
+		"\xFF 2026",
+		\Intl_DateTime_Calendar\Render\DateFilter::filter_post_date( "\xFF 2026", "\xFF Y", $post )
+	);
+
+	echo "\nServer rendering switched off\n";
+
+	check(
+		'Site Health reports server conversion while it is on',
+		'Calendar dates are converted on the server',
+		\Intl_DateTime_Calendar\Support\SiteHealth::run_test()['label']
+	);
+
+	$GLOBALS['intl_test_options']['intl_datetime_calendar_settings']['server_render'] = false;
+	\Intl_DateTime_Calendar\Settings\Options::flush();
+
+	$browser = Shortcode::render( array( 'date' => '2025-05-04', 'format' => 'Y T' ) );
+	check_contains( 'the shortcode leaves conversion to the browser', '>2025 +07<', $browser );
+	check_contains( 'the browser is handed the timezone text', 'data-intl-format="Y \\+\\0\\7"', $browser );
+	check(
+		'Site Health reports browser conversion',
+		'Calendar dates are converted in the browser',
+		\Intl_DateTime_Calendar\Support\SiteHealth::run_test()['label']
+	);
+
+	$GLOBALS['intl_test_options']['intl_datetime_calendar_settings']['locale_calendars'] = array( 'th' => 'buddhist' );
+	check(
+		'saving the settings screen keeps the per-language calendars',
+		array( 'th' => 'buddhist' ),
+		\Intl_DateTime_Calendar\Settings\Options::sanitize( array( 'calendar_type' => 'roc' ) )['locale_calendars']
+	);
+	update_test_calendar( 'buddhist', 'thai' );
+
 	echo "\nRequests that produce data, not pages\n";
 
-	foreach ( array( 'cron', 'ajax', 'json', 'feed' ) as $context ) {
+	// Any visitor can send a JSON header, so it must not decide what a page says.
+	$GLOBALS['intl_test_context'] = array( 'json' => true );
+	check(
+		'a JSON request header does not switch conversion off',
+		'๒๙ สิงหาคม ๒๕๖๙',
+		\Intl_DateTime_Calendar\Render\DateFilter::filter_post_date( '29 August 2026', 'j F Y', $post )
+	);
+
+	foreach ( array( 'cron', 'ajax', 'feed' ) as $context ) {
 		$GLOBALS['intl_test_context'] = array( $context => true );
 
 		check(

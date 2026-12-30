@@ -123,11 +123,12 @@ function convert(element, site) {
 
 /** Convert every unprocessed date element inside a root. */
 function convertWithin(root, site) {
-    if (root instanceof Element && root.matches('.intl-datetime-element')) {
+    const selector = '.intl-datetime-element:not([' + PROCESSED + '])';
+
+    if (root instanceof Element && root.matches(selector)) {
         convert(root, site);
     }
 
-    const selector = '.intl-datetime-element:not([' + PROCESSED + '])';
     root.querySelectorAll(selector).forEach((element) => convert(element, site));
 }
 

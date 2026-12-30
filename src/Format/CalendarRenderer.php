@@ -307,7 +307,11 @@ final class CalendarRenderer {
 		}
 
 		try {
-			$formatter->setPattern( $pattern );
+			// A rejected pattern leaves the previous one in place.
+			if ( ! $formatter->setPattern( $pattern ) ) {
+				return '';
+			}
+
 			$rendered = $formatter->format( $date );
 		} catch ( Throwable $e ) {
 			return '';
@@ -463,6 +467,9 @@ final class CalendarRenderer {
 			return '';
 		}
 
-		return "'" . str_replace( "'", "''", $text ) . "'";
+		$escaped = str_replace( "'", "''", $text );
+
+		// Quotes around apostrophes alone would read as one more apostrophe.
+		return '' === trim( $text, "'" ) ? $escaped : "'" . $escaped . "'";
 	}
 }

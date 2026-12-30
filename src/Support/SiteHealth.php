@@ -8,6 +8,7 @@
 namespace Intl_DateTime_Calendar\Support;
 
 use Intl_DateTime_Calendar\Format\CalendarRenderer;
+use Intl_DateTime_Calendar\Format\DateFormatter;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -55,6 +56,22 @@ final class SiteHealth {
 	 * @return array<string, mixed> Site Health result.
 	 */
 	public static function run_test(): array {
+		if ( CalendarRenderer::is_available() && ! DateFormatter::can_render_server() ) {
+			return array(
+				'label'       => __( 'Calendar dates are converted in the browser', 'intl-datetime-calendar' ),
+				'status'      => 'good',
+				'badge'       => array(
+					'label' => __( 'Performance', 'intl-datetime-calendar' ),
+					'color' => 'blue',
+				),
+				'description' => '<p>' . esc_html__(
+					'The PHP intl extension is installed, but server rendering is turned off in the Intl DateTime Calendar settings, so dates are converted in the visitor\'s browser. If no other plugin needs to read Gregorian dates from the page, turn it back on to convert dates before the page is sent.',
+					'intl-datetime-calendar'
+				) . '</p>',
+				'test'        => 'intl_datetime_calendar_intl',
+			);
+		}
+
 		if ( CalendarRenderer::is_available() ) {
 			return array(
 				'label'       => __( 'Calendar dates are converted on the server', 'intl-datetime-calendar' ),
