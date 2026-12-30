@@ -39,6 +39,11 @@ final class DateFormatter {
 	public const RELATIVE_FORMAT = 'human-diff';
 
 	/**
+	 * Timezone fields, which the browser script leaves to the server.
+	 */
+	private const TIMEZONE_FIELDS = 'eIOPpTZ';
+
+	/**
 	 * Cached renderers, keyed by locale, calendar and numbering system.
 	 *
 	 * @var array<string, CalendarRenderer>
@@ -187,12 +192,13 @@ final class DateFormatter {
 	 * @return array<string, string> Attribute names mapped to values.
 	 */
 	public static function attributes( DateTimeImmutable $date, string $format, bool $rendered_server ): array {
+		// getTimestamp() throws on 32-bit PHP outside 1901 to 2038.
 		$attributes = array(
-			'data-intl-format'    => $format,
+			'data-intl-format'    => $rendered_server ? $format : self::browser_format( $date, $format ),
 			'data-intl-calendar'  => self::calendar(),
 			'data-intl-locale'    => self::locale(),
 			'data-intl-timezone'  => self::timezone()->getName(),
-			'data-intl-timestamp' => (string) $date->getTimestamp(),
+			'data-intl-timestamp' => $date->format( 'U' ),
 		);
 
 		$numbering_system = self::numbering_system();
@@ -201,11 +207,49 @@ final class DateFormatter {
 		}
 
 		if ( $rendered_server ) {
-			// Already correct, so the browser leaves it alone.
 			$attributes['data-intl-rendered'] = 'server';
 		}
 
 		return $attributes;
+	}
+
+	/**
+	 * A format the browser can write in full.
+	 *
+	 * The browser script writes nothing for a timezone name or offset, so each
+	 * of those fields is replaced by its own text, escaped into literals.
+	 * Every other character is passed on as it was.
+	 *
+	 * @param DateTimeImmutable $date   Moment being described.
+	 * @param string            $format PHP date format string.
+	 *
+	 * @return string PHP date format string without timezone fields.
+	 */
+	private static function browser_format( DateTimeImmutable $date, string $format ): string {
+		if ( self::RELATIVE_FORMAT === $format || false === strpbrk( $format, self::TIMEZONE_FIELDS ) ) {
+			return $format;
+		}
+
+		$local  = $date->setTimezone( self::timezone() );
+		$length = strlen( $format );
+		$result = '';
+
+		for ( $i = 0; $i < $length; $i++ ) {
+			if ( '\\' === $format[ $i ] ) {
+				$result .= substr( $format, $i, 2 );
+				++$i;
+				continue;
+			}
+
+			if ( false === strpos( self::TIMEZONE_FIELDS, $format[ $i ] ) ) {
+				$result .= $format[ $i ];
+				continue;
+			}
+
+			$result .= '\\' . implode( '\\', str_split( $local->format( $format[ $i ] ) ) );
+		}
+
+		return $result;
 	}
 
 	/**

@@ -2,9 +2,13 @@
 .git
 .github
 .gitignore
+.gitattributes
 .distignore
 .idea
 .vscode
+.claude
+.mcp.json
+CLAUDE-SECURITY-*
 node_modules
 vendor
 tests

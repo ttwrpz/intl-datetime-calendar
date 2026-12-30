@@ -236,7 +236,6 @@ final class CalendarRenderer {
 		if ( 'W' === $char || 'o' === $char || 't' === $char || 'z' === $char ) {
 			$value = (string) $this->calendar_field( $date, $char );
 
-			// PHP pads the week number to two digits. The others are bare.
 			if ( 'W' === $char ) {
 				$value = str_pad( $value, 2, '0', STR_PAD_LEFT );
 			}
@@ -274,7 +273,9 @@ final class CalendarRenderer {
 		// ISO-8601 week rules, matching PHP's W and o.
 		$calendar->setFirstDayOfWeek( IntlCalendar::DOW_MONDAY );
 		$calendar->setMinimalDaysInFirstWeek( 4 );
-		$calendar->setTime( $date->getTimestamp() * 1000 );
+
+		// getTimestamp() throws on 32-bit PHP outside 1901 to 2038.
+		$calendar->setTime( (float) $date->format( 'U' ) * 1000 );
 
 		switch ( $char ) {
 			case 'W':
@@ -284,7 +285,6 @@ final class CalendarRenderer {
 			case 't':
 				return $calendar->getActualMaximum( IntlCalendar::FIELD_DAY_OF_MONTH );
 			case 'z':
-				// PHP counts the day of the year from zero.
 				return $calendar->get( IntlCalendar::FIELD_DAY_OF_YEAR ) - 1;
 		}
 
@@ -307,7 +307,11 @@ final class CalendarRenderer {
 		}
 
 		try {
-			$formatter->setPattern( $pattern );
+			// A rejected pattern leaves the previous one in place.
+			if ( ! $formatter->setPattern( $pattern ) ) {
+				return '';
+			}
+
 			$rendered = $formatter->format( $date );
 		} catch ( Throwable $e ) {
 			return '';
@@ -463,6 +467,9 @@ final class CalendarRenderer {
 			return '';
 		}
 
-		return "'" . str_replace( "'", "''", $text ) . "'";
+		$escaped = str_replace( "'", "''", $text );
+
+		// Quotes around apostrophes alone would read as one more apostrophe.
+		return '' === trim( $text, "'" ) ? $escaped : "'" . $escaped . "'";
 	}
 }

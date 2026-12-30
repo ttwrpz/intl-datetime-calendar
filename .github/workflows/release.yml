@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: WordPress.org
+    # The event check keeps out pull requests from a fork's own main branch.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^ \* Version: *\([0-9.]*\).*$/\1/p' intl-datetime-calendar.php)
+          stable=$(sed -n 's/^Stable tag: *\([0-9.]*\).*$/\1/p' readme.txt)
+
+          if [ -z "$version" ] || [ "$version" != "$stable" ]; then
+            echo "::error::Plugin version '$version' and stable tag '$stable' must match"
+            exit 1
+          fi
+
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already released"
+          else
+            echo "new=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to WordPress.org
+        if: steps.version.outputs.new
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SLUG: intl-datetime-calendar
+          VERSION: ${{ steps.version.outputs.new }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+
+      # Last, so a failed release leaves no tag and can simply be run again.
+      - name: Create the tag
+        if: steps.version.outputs.new
+        env:
+          VERSION: ${{ steps.version.outputs.new }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$SHA"

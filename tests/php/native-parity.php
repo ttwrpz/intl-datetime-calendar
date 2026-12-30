@@ -2,12 +2,16 @@
 /**
  * Regression guard: the ICU engine must match PHP's own date() output.
  *
- * Existing sites run a Gregorian calendar and their dates come from date().
- * If the new engine renders any of them differently, upgrading would change
- * dates across the site. Exits non-zero on any mismatch.
+ * Sites on the Gregorian calendar must see no difference from date().
+ * Exits non-zero on any mismatch.
  *
  * @package Intl_DateTime_Calendar
  */
+
+// A checkout inside a web root must not run this for visitors.
+if ( 'cli' !== PHP_SAPI ) {
+	exit;
+}
 
 define( 'ABSPATH', __DIR__ );
 
@@ -36,8 +40,6 @@ $moments = array(
 	'2038-01-19 03:14:07',
 );
 
-// Every PHP format character the engine claims to support, plus the formats
-// WordPress itself offers and a few real-world composites.
 $singles = str_split( 'dDjlNSwzWFmMntLoYyaAgGhHisueIOPTZU' );
 
 $composites = array(
@@ -58,6 +60,10 @@ $composites = array(
 	'N w z W t L o',
 	'jS \o\f F Y',
 	"l 'the' jS",
+	"M'y",
+	"M''y",
+	"'y",
+	"y'",
 );
 
 $failures = 0;
@@ -91,13 +97,9 @@ foreach ( $timezones as $timezone_name ) {
 	}
 }
 
-// Every ordered pair of field characters.
-//
 // ICU takes a run of one pattern letter as a single field whose width is the
-// run's length, so two neighbouring fields sharing a letter can silently fuse
-// into one wider field. That made "mm" render as "May" rather than "0505".
-// Checking every pair costs little and closes the whole class rather than the
-// handful of cases anyone thought to write down.
+// run's length, so neighbouring fields sharing a letter can fuse: "mm" becomes
+// "May" rather than "0505". Every ordered pair is checked to catch them all.
 $pair_timezone = new DateTimeZone( 'Asia/Bangkok' );
 $pair_renderer = new CalendarRenderer( 'en-US', 'gregory', '', $pair_timezone );
 $pair_date     = new DateTimeImmutable( '2025-05-04 13:05:07', new DateTimeZone( 'UTC' ) );
@@ -115,7 +117,6 @@ foreach ( $singles as $first ) {
 			++$failures;
 			++$pair_failures;
 
-			// Only the first few, so a systemic break stays readable.
 			if ( $pair_failures <= 15 ) {
 				printf(
 					"MISMATCH pair format=%s\n  date()=%s\n  engine=%s\n",

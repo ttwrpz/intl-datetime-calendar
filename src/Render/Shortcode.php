@@ -67,7 +67,6 @@ final class Shortcode {
 		$moment = self::parse( (string) $atts['date'] );
 
 		if ( null === $moment ) {
-			// Show the author what they typed rather than a wrong date.
 			return esc_html( (string) $atts['date'] );
 		}
 
@@ -85,11 +84,10 @@ final class Shortcode {
 	 * @return string Time element markup.
 	 */
 	public static function element( DateTimeImmutable $date, string $format ): string {
-		$rendered = DateFormatter::render( $date, $format );
+		$rendered = DateFormatter::can_render_server() ? DateFormatter::render( $date, $format ) : '';
 		$server   = '' !== $rendered;
 
 		if ( ! $server ) {
-			// No ext-intl: render Gregorian and let the browser convert.
 			$rendered = $date->setTimezone( DateFormatter::timezone() )->format( $format );
 		}
 

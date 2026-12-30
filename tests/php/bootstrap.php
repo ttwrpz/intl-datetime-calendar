@@ -8,6 +8,11 @@
  * @package Intl_DateTime_Calendar
  */
 
+// A checkout inside a web root must not run this for visitors.
+if ( 'cli' !== PHP_SAPI ) {
+	exit;
+}
+
 define( 'ABSPATH', dirname( __DIR__, 2 ) . '/' );
 
 // WordPress always runs PHP itself in UTC and tracks the site zone separately.
@@ -84,6 +89,14 @@ function esc_html( $text ) {
 	return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
 }
 
+function __( $text, $domain = 'default' ) {
+	return $text;
+}
+
+function esc_html__( $text, $domain = 'default' ) {
+	return esc_html( $text );
+}
+
 class WP_Post {
 	public $ID = 1;
 	public $post_date = '2026-08-29 10:00:00';
@@ -126,3 +139,4 @@ require_once ABSPATH . 'src/Settings/Options.php';
 require_once ABSPATH . 'src/Format/DateFormatter.php';
 require_once ABSPATH . 'src/Render/Shortcode.php';
 require_once ABSPATH . 'src/Render/DateFilter.php';
+require_once ABSPATH . 'src/Support/SiteHealth.php';

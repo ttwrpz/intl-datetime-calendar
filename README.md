@@ -100,6 +100,8 @@ add_filter( 'intl_datetime_calendar_should_convert', function ( $convert, $forma
 }, 10, 2 );
 ```
 
+Always return `$convert` for the dates you do not exclude, never `true`. Returning `true` also converts dates in scheduled jobs, REST, AJAX and feeds, where another plugin may store them.
+
 ## Supported calendars
 
 `buddhist`, `chinese`, `coptic`, `dangi`, `ethioaa`, `ethiopic`, `gregory`, `hebrew`, `indian`, `islamic`, `islamic-civil`, `islamic-rgsa`, `islamic-tbla`, `islamic-umalqura`, `iso8601`, `japanese`, `persian`, `roc`

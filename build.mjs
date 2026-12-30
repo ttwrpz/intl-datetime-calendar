@@ -1,10 +1,8 @@
 /**
  * Builds the browser bundles from js/src.
  *
- * The shipped files are committed because WordPress.org serves the plugin
- * straight from source control. That is why this exists: the minified file
- * used to be maintained by hand, so an edit to the readable source could
- * ship without reaching the file visitors actually run.
+ * The built files are committed because releases ship them straight from source
+ * control. Never edit them by hand: change js/src and run this.
  *
  * `node build.mjs --check` rebuilds into memory and fails if the committed
  * output differs, which is what CI runs.

@@ -248,11 +248,10 @@ final class Options {
 	 */
 	public static function defaults(): array {
 		return array(
-			'calendar_type'     => 'gregory',
-			'numbering_system'  => '',
-			'server_render'     => true,
-			'apply_to_comments' => true,
-			'locale_calendars'  => array(),
+			'calendar_type'    => 'gregory',
+			'numbering_system' => '',
+			'server_render'    => true,
+			'locale_calendars' => array(),
 		);
 	}
 
@@ -327,10 +326,30 @@ final class Options {
 	}
 
 	/**
+	 * Sanitize settings on their way into the database.
+	 *
+	 * The settings screen has no field for the per-language calendars, so a save
+	 * from it would otherwise reset them. Pass the key to change or empty them.
+	 *
+	 * @param mixed $input Raw settings.
+	 *
+	 * @return array<string, mixed> Validated settings.
+	 */
+	public static function sanitize( $input ): array {
+		if ( is_array( $input ) ) {
+			$stored = self::validate( get_option( self::OPTION_NAME, array() ) );
+
+			$input += array( 'locale_calendars' => $stored['locale_calendars'] );
+		}
+
+		return self::validate( $input );
+	}
+
+	/**
 	 * Validate a settings array, replacing anything unusable with a default.
 	 *
-	 * Used both as the sanitize callback and when reading stored values, because
-	 * an option row can predate the current schema.
+	 * Used both when saving and when reading stored values, because an option
+	 * row can predate the current schema.
 	 *
 	 * @param mixed $input Raw settings.
 	 *
@@ -364,10 +383,8 @@ final class Options {
 				: $defaults['numbering_system'];
 		}
 
-		foreach ( array( 'server_render', 'apply_to_comments' ) as $flag ) {
-			if ( isset( $input[ $flag ] ) ) {
-				$clean[ $flag ] = (bool) $input[ $flag ];
-			}
+		if ( isset( $input['server_render'] ) ) {
+			$clean['server_render'] = (bool) $input['server_render'];
 		}
 
 		if ( isset( $input['locale_calendars'] ) && is_array( $input['locale_calendars'] ) ) {

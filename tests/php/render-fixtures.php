@@ -6,6 +6,11 @@
  * @package Intl_DateTime_Calendar
  */
 
+// A checkout inside a web root must not run this for visitors.
+if ( 'cli' !== PHP_SAPI ) {
+	exit;
+}
+
 define( 'ABSPATH', __DIR__ );
 
 require __DIR__ . '/../../src/Format/FormatSpec.php';

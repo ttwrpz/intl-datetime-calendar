@@ -45,7 +45,6 @@ final class FormatSpec {
 		for ( $i = 0; $i < $length; $i++ ) {
 			$char = $format[ $i ];
 
-			// A backslash escapes the next byte into literal text.
 			if ( '\\' === $char ) {
 				if ( $i + 1 < $length ) {
 					++$i;

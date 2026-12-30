@@ -3,7 +3,7 @@ Contributors: sigmarubyz
 Tags: calendar, datetime, internationalization, i18n, formatting
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 2.0.3
+Stable tag: 2.0.4
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
@@ -84,11 +84,11 @@ Yes. On a multilingual site each language can have its own calendar, so a Thai r
 
 = Another plugin reads dates from my pages and now gets confused. What do I do? =
 
-Only dates on their way to a page are converted. Scheduled jobs, REST and AJAX requests, feeds and the admin are left alone, so anything another plugin stores or compares stays Gregorian. If you still need to exclude something, use the `intl_datetime_calendar_should_convert` filter, or turn off server rendering on the settings page.
+Only dates on their way to a page are converted. Scheduled jobs, REST and AJAX requests, feeds and the admin are left alone, so anything another plugin stores or compares stays Gregorian. The `[intl_datetime]` shortcode and `intl_datetime_calendar_format_date()` are the exception: they convert wherever they are used, because calling them asks for a converted date. If you still need to exclude something, use the `intl_datetime_calendar_should_convert` filter, or turn off server rendering on the settings page.
 
 = Can this break another plugin's data? =
 
-No. Only dates on their way to a page are converted. A plugin that stores a date, compares one, or formats one during a scheduled job gets the ordinary Gregorian value. If you write a plugin, prefer `current_datetime()` or `get_post_datetime()` for anything you intend to store, since those are not display functions in the first place.
+No. Only dates on their way to a page are converted. A plugin that stores a date, compares one, or formats one during a scheduled job gets the ordinary Gregorian value. Do not store the output of the `[intl_datetime]` shortcode or `intl_datetime_calendar_format_date()`, which always convert. If you write a plugin, prefer `current_datetime()` or `get_post_datetime()` for anything you intend to store, since those are not display functions in the first place.
 
 = What is the intl extension and do I need it? =
 
@@ -102,6 +102,25 @@ It is a standard PHP extension that most hosts already provide. You do not stric
 4. Site Health reporting that dates are converted on the server
 
 == Changelog ==
+
+= 2.0.4 =
+
+Fixes a fatal error on 32-bit PHP, and settings that were ignored or lost when dates are converted in the browser.
+
+* Fix: On 32-bit PHP a shortcode date after January 2038 or before December 1901 brought down every page showing it with a critical error
+* Fix: The shortcode and `intl_datetime_calendar_format_date()` still converted dates on the server when server rendering was turned off. They now leave it to the browser like every other date, so readers without JavaScript see the Gregorian date there
+* Fix: Dates excluded with the `intl_datetime_calendar_should_convert` filter were still converted in the browser
+* Fix: Saving the settings on a host without the intl extension turned server rendering off, and it stayed off after intl was enabled. If this happened to your site, turn it back on and save once
+* Fix: Saving the settings page cleared calendars that code had stored per language
+* Fix: Dates converted in the browser lost their timezone, so `H:i T` showed the time alone
+* Fix: Machine readable dates that a theme builds with `DATE_W3C` or a similar format were converted, giving search engines the year 2569 for 2026. They now stay Gregorian
+* Fix: A comment time requested in GMT was shown in the site's timezone
+* Fix: A visitor sending a JSON request header could switch conversion off for a page, and a page cache could then serve that copy to everyone
+* Fix: A format with a lone apostrophe, such as `M'y`, printed it twice
+* Fix: A format ICU cannot read was written in the layout of an earlier date. It now keeps the date WordPress wrote
+* Fix: The browser script no longer converts a date it has already finished
+* Improvement: Site Health now says dates are converted in the browser when server rendering is turned off
+* Improvement: Removed the unused `apply_to_comments` setting, which never had any effect. Comment dates are converted as before
 
 = 2.0.3 =
 
@@ -200,6 +219,9 @@ Changed:
 * Thai Buddhist calendar special handling
 
 == Upgrade Notice ==
+
+= 2.0.4 =
+Fixes a fatal error on 32-bit PHP for dates after 2038, machine readable dates being converted in some themes, and settings that were ignored or lost when dates are converted in the browser.
 
 = 2.0.3 =
 Important. Earlier 2.0.x releases converted every date WordPress formatted, including dates other plugins store and compare, which could corrupt their data. Conversion is now limited to dates being shown on a page.

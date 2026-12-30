@@ -8,7 +8,6 @@
 namespace Intl_DateTime_Calendar\Render;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Intl_DateTime_Calendar\Format\DateFormatter;
 use Throwable;
 use WP_Comment;
@@ -21,16 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Replaces formatted dates through the display filters.
  *
- * These hooks are the ones that carry intent. get_the_date() means a date
- * meant to be read, so converting it is safe. wp_date() means any date at
- * all, and 2.0.2 hooked that instead: a plugin calling wp_date( 'Y-m-d' ) to
- * build a database key received 2569-08-29, stored Buddhist Era rows, and a
- * retention job comparing against a 2569 cutoff deleted its entire history.
+ * Never hook wp_date() or date_i18n(). Plugins use them to build database keys
+ * and retention cutoffs, so converting there corrupts or deletes stored data.
  *
- * Filtering by format cannot rescue that approach. A site is free to set its
- * date format to Y-m-d, so the same string is both its display format and the
- * shape every storage key uses, and no allow list can tell the two apart. The
- * calling function is the only reliable signal, so that is what is hooked.
+ * Filtering those by format is not enough: a site may set its date format to
+ * Y-m-d, which is also the shape of a storage key. Only the calling function
+ * says a date is meant to be read.
  */
 final class DateFilter {
 
@@ -39,8 +34,23 @@ final class DateFilter {
 	 *
 	 * The core date block builds its datetime attribute with get_the_date('c'),
 	 * which arrives through these filters like any other format.
+	 *
+	 * DATE_ATOM equals DATE_W3C and DATE_RFC3339, and DATE_RFC2822 equals
+	 * DATE_RSS and DATE_RFC1123.
 	 */
-	private const MACHINE_FORMATS = array( 'c', 'r', 'U' );
+	private const MACHINE_FORMATS = array(
+		'c',
+		'r',
+		'U',
+		DATE_ATOM,
+		DATE_ISO8601,
+		DATE_RFC3339_EXTENDED,
+		DATE_RFC822,
+		DATE_RFC2822,
+		'D, d M Y H:i:s \G\M\T',
+		'Y-m-d\TH:i:s',
+		'Y-m-d\TH:i:s\Z',
+	);
 
 	/**
 	 * Register the display filters.
@@ -176,8 +186,8 @@ final class DateFilter {
 	private static function convert_comment( $value, $format, $comment, bool $gmt, bool $translate, string $option ) {
 		$format = self::resolve_format( $format, $option );
 
-		// A caller that asked not to translate wants the raw value.
-		if ( ! $translate || ! is_string( $value ) || ! self::should_convert( $format ) ) {
+		// The renderer writes in the site's timezone, so it cannot answer for GMT.
+		if ( ! $translate || $gmt || ! is_string( $value ) || ! self::should_convert( $format ) ) {
 			return $value;
 		}
 
@@ -185,11 +195,8 @@ final class DateFilter {
 			return $value;
 		}
 
-		$stored = $gmt ? $comment->comment_date_gmt : $comment->comment_date;
-		$zone   = $gmt ? new DateTimeZone( 'UTC' ) : DateFormatter::timezone();
-
 		try {
-			$moment = new DateTimeImmutable( (string) $stored, $zone );
+			$moment = new DateTimeImmutable( (string) $comment->comment_date, DateFormatter::timezone() );
 		} catch ( Throwable $e ) {
 			return $value;
 		}
@@ -246,7 +253,9 @@ final class DateFilter {
 		/**
 		 * Filters whether a formatted date is converted to the chosen calendar.
 		 *
-		 * Return false to leave a date in the Gregorian calendar.
+		 * Return false to leave a date in the Gregorian calendar, and $convert
+		 * otherwise. Returning true instead also converts dates in scheduled
+		 * jobs, REST, AJAX and feeds, which can corrupt what they store.
 		 *
 		 * @param bool   $convert Whether to convert this date.
 		 * @param string $format  PHP date format string.
@@ -257,9 +266,11 @@ final class DateFilter {
 	/**
 	 * Whether this request produces data rather than a page someone reads.
 	 *
-	 * Nothing here formats a date for a person, and a scheduled job writing a
-	 * converted date into a table is how the 2.0.2 data loss happened, so
-	 * these are left alone even though the hooks above are display hooks.
+	 * Such requests may store what they format, so they are left alone even
+	 * though the hooks above are display hooks.
+	 *
+	 * Do not add wp_is_json_request(): it only reads request headers, so any
+	 * visitor could switch conversion off for a page that a cache then keeps.
 	 *
 	 * @return bool True when the request is not a page render.
 	 */
@@ -273,10 +284,6 @@ final class DateFilter {
 		}
 
 		if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
-			return true;
-		}
-
-		if ( function_exists( 'wp_is_json_request' ) && wp_is_json_request() ) {
 			return true;
 		}
 

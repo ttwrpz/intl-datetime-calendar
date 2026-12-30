@@ -3,7 +3,7 @@
  * Plugin Name: Intl DateTime Calendar
  * Plugin URI: https://github.com/ttwrpz/intl-datetime-calendar
  * Description: Display dates and times in any calendar system, with the digits and wording your readers expect.
- * Version: 2.0.3
+ * Version: 2.0.4
  * Requires PHP: 8.1
  * Requires at least: 6.5
  * Tested up to: 7.1
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Current plugin version.
  */
-define( 'INTL_DATETIME_CALENDAR_VERSION', '2.0.3' );
+define( 'INTL_DATETIME_CALENDAR_VERSION', '2.0.4' );
 
 /**
  * Absolute path to this file, used to build asset URLs.
@@ -57,8 +57,8 @@ spl_autoload_register(
 /**
  * Format a date for display in the configured calendar.
  *
- * For themes and other plugins. Documented in the FAQ since 1.0.2 but only
- * implemented in 2.0.0, so guard calls with function_exists().
+ * For themes and other plugins, which should guard calls with
+ * function_exists().
  *
  * @param string|int|DateTimeInterface $date   Date to format. Defaults to now.
  * @param string                       $format PHP date format. Defaults to the site format.
