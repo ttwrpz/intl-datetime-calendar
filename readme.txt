@@ -2,8 +2,8 @@
 Contributors: sigmarubyz
 Tags: calendar, datetime, internationalization, i18n, formatting
 Requires at least: 6.5
-Tested up to: 7.1
-Stable tag: 2.0.4
+Tested up to: 7.2
+Stable tag: 2.0.5
 Requires PHP: 8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
@@ -102,6 +102,10 @@ It is a standard PHP extension that most hosts already provide. You do not stric
 4. Site Health reporting that dates are converted on the server
 
 == Changelog ==
+
+= 2.0.5 =
+
+* Compatibility: Tested and confirmed working with WordPress 7.2
 
 = 2.0.4 =
 
@@ -219,6 +223,9 @@ Changed:
 * Thai Buddhist calendar special handling
 
 == Upgrade Notice ==
+
+= 2.0.5 =
+Confirms compatibility with WordPress 7.2. No changes to how dates are shown.
 
 = 2.0.4 =
 Fixes a fatal error on 32-bit PHP for dates after 2038, machine readable dates being converted in some themes, and settings that were ignored or lost when dates are converted in the browser.
